@@ -1,0 +1,2 @@
+2026-07-28T00:28:49Z GET http://127.0.0.1:8080/?cmd=test%3Bid - family=cmdi
+2026-07-28T00:28:49Z GET http://127.0.0.1:8080/?host=127.0.0.1%7Cwhoami - family=cmdi
