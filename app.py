@@ -52,6 +52,9 @@ ATTACK_TYPE_BY_MODE = {
     "C": "Web Exploit",
 }
 
+DEFAULT_OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
+ENV_FILE_PATH = Path(__file__).resolve().parent / ".env"
+
 
 def is_docker_running() -> bool:
     """
@@ -72,6 +75,74 @@ def is_docker_running() -> bool:
         return False
     except Exception:
         return False
+
+
+def _read_env_value(key: str) -> Optional[str]:
+    """Return ``key`` from ``os.environ``, falling back to a project ``.env`` file."""
+    import os
+
+    value = os.environ.get(key)
+    if value and value.strip():
+        return value.strip()
+
+    if not ENV_FILE_PATH.is_file():
+        return None
+
+    try:
+        for raw in ENV_FILE_PATH.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            name, _, val = line.partition("=")
+            if name.strip() != key:
+                continue
+            cleaned = val.strip().strip("'").strip('"')
+            return cleaned or None
+    except OSError:
+        return None
+    return None
+
+
+def is_ai_engine_ready(engine_type: str) -> tuple[bool, str]:
+    """
+    Verify the selected AI engine is reachable / credentialed before LLM calls.
+
+    Args:
+        engine_type: Active AI engine id (``ollama``, ``openai``, ``claude``).
+
+    Returns:
+        ``(True, "")`` when ready, otherwise ``(False, error_message)``.
+    """
+    engine = (engine_type or "").strip().lower()
+
+    if engine == "ollama":
+        try:
+            import requests
+
+            response = requests.get(DEFAULT_OLLAMA_TAGS_URL, timeout=3)
+            if response.ok:
+                return True, ""
+            return (
+                False,
+                "Ollama service is not running on localhost:11434. Please start Ollama.",
+            )
+        except Exception:
+            return (
+                False,
+                "Ollama service is not running on localhost:11434. Please start Ollama.",
+            )
+
+    if engine in {"openai", "crewai"}:
+        if _read_env_value("OPENAI_API_KEY"):
+            return True, ""
+        return False, "Missing OPENAI_API_KEY environment variable."
+
+    if engine == "claude":
+        if _read_env_value("ANTHROPIC_API_KEY"):
+            return True, ""
+        return False, "Missing ANTHROPIC_API_KEY environment variable."
+
+    return False, f"Unsupported AI engine type: {engine_type!r}."
 
 
 def _init_state() -> None:
@@ -637,6 +708,13 @@ def render_execution_form(cfg: dict[str, Any]) -> None:
                 "on your machine to execute the detection pipeline."
             )
             st.stop()
+
+        active_engine = str(cfg.get("provider") or "")
+        ai_ready, ai_error = is_ai_engine_ready(active_engine)
+        if not ai_ready:
+            st.error(ai_error)
+            st.stop()
+
         try:
             resolved = _resolve_target_url(target_url, deployed)
             atype = _attack_type_for_run(cfg["mode"], probes, attack_type)
