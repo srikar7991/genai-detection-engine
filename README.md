@@ -1,8 +1,20 @@
 # 🛡️ Autonomous Detection Engine & SIEM Rule Miner
 
-An authorized-lab security automation framework that **emulates attack techniques**, **isolates noise-free log deltas**, **maps MITRE ATT&CK tactics**, and **mints multi-SIEM detection rules** (Sigma, Google SecOps YARA-L 2.0, Splunk SPL, and Microsoft Sentinel KQL)—complete with offline pySigma validation.
+Authorized-lab toolchain that emulates attacks, isolates log deltas, maps MITRE ATT&CK tactics, and mints multi-SIEM detection rules (Sigma, YARA-L 2.0, Splunk SPL, Microsoft Sentinel KQL)—with local pySigma validation.
 
-> **Lab use only.** Run exclusively against isolated targets you own (e.g. containers on `sec_lab_net`).
+---
+
+## 🛠️ Core Engine Components
+
+| Component | Functionality |
+| :--- | :--- |
+| **1. Lab Sandboxing** | Docker bridge isolation (`sec_lab_net`), Victim/Attacker container lifecycle management, and automatic volume cleanup. |
+| **2. Dual-Mode Emulation** | **Mode A:** Public PoC execution.<br>**Mode B:** Synthetic CWE probing (Command Injection, LFI, SQLi). |
+| **3. Vulnerable Box Ingestion** | **Mode C:** Ingests targets like DVWA/VulnHub, executes blind recon, exploitation, and PrivEsc over Syslog (UDP 514). |
+| **4. Log Delta Engine** | Subtracts baseline activity from attack logs ($\text{Attack} - \text{Baseline} = \text{Delta}$) to isolate pure threat footprints. |
+| **5. Multi-SIEM Generation** | Converts isolated deltas to universal Sigma rules, then auto-translates them to YARA-L 2.0, Splunk SPL, and Microsoft Sentinel KQL. |
+| **6. Closed-Loop Validation** | Runs post-generation Atomic tests against target containers to verify alerts fire (`validation_report.json`). |
+| **7. CI/CD & Documentation** | Auto-creates structured directories (`rules/exploit-available/CVE-XXXX/` or `rules/synthetic-probes/CVE-XXXX/`) with complete `README.md` writeups and `rules.txt`. |
 
 ---
 
@@ -40,39 +52,3 @@ An authorized-lab security automation framework that **emulates attack technique
 │                 │        │   SPL / KQL     │        │    Validation   │
 └─────────────────┘        └─────────────────┘        └─────────────────┘
 ```
-
----
-
-## ⚡ Capabilities at a Glance
-
-| Capability | Description |
-|------------|-------------|
-| **Mode A** | Execute explicit PoC scripts / known exploit parameters |
-| **Mode B** | Synthetic SQLi, command injection, and LFI probes |
-| **Mode C** | Autonomous goal-oriented lab pentest via `AgentOrchestrator` |
-| **Telemetry** | Baseline vs attack log capture with noise-filtered deltas |
-| **ATT&CK** | Technique mapping (e.g. T1190, T1059.004, T1068) |
-| **Multi-SIEM** | Sigma · YARA-L 2.0 · Splunk SPL · Sentinel KQL |
-| **Validation** | Local pySigma syntax + match against `./output/test_run.log` |
-
----
-
-## 🚀 Quick Start
-
-```bash
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
-```
-
-Requires **Docker Desktop** for lab targets and an AI backend (**Ollama**, OpenAI, or Anthropic). Full setup, operator UI walkthrough, and environment notes live in the guide below.
-
----
-
-## 📖 Documentation
-
-Detailed setup, usage, architecture notes, and safety guidance:
-
-**→ [`docs/FULL_GUIDE.md`](docs/FULL_GUIDE.md)**
-
-The Streamlit **Project Documentation** tab loads the same full guide in-app.
