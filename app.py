@@ -30,6 +30,7 @@ from rule_validator import (
 OUTPUT_DIR = Path("./output")
 DEFAULT_LOG_PATH = OUTPUT_DIR / "test_run.log"
 README_PATH = Path(__file__).resolve().parent / "README.md"
+FULL_GUIDE_PATH = Path(__file__).resolve().parent / "docs" / "FULL_GUIDE.md"
 
 LAB_IMAGES = {
     "DVWA (vulnerables/web-dvwa)": {
@@ -564,9 +565,9 @@ def render_sidebar() -> dict[str, Any]:
         )
 
         with st.expander("📖 Project Documentation", expanded=False):
-            st.caption(f"Source: `{README_PATH.name}`")
-            # Keep sidebar readable; full README is on the top-level Docs tab.
-            preview = load_readme()
+            st.caption(f"Source: `{FULL_GUIDE_PATH.relative_to(Path(__file__).resolve().parent)}`")
+            # Keep sidebar readable; full guide is on the top-level Docs tab.
+            preview = load_readme(FULL_GUIDE_PATH)
             st.markdown(preview[:4000] + ("\n\n_(See full Docs tab for complete guide.)_" if len(preview) > 4000 else ""))
 
         st.markdown("---")
@@ -937,33 +938,36 @@ def _render_tab_validation(result: dict[str, Any]) -> None:
             st.error(f"Export failed: {exc}")
 
 
-def load_readme(path: Path = README_PATH) -> str:
-    """Load project README.md for the in-app documentation tab."""
+def load_readme(path: Path = FULL_GUIDE_PATH) -> str:
+    """Load project documentation (defaults to ``docs/FULL_GUIDE.md``)."""
     try:
         return path.read_text(encoding="utf-8")
     except FileNotFoundError:
+        # Fall back to root README showcase if the full guide is missing.
+        if path != README_PATH and README_PATH.is_file():
+            return README_PATH.read_text(encoding="utf-8")
         return (
             f"# Documentation unavailable\n\n"
-            f"`README.md` was not found at `{path}`.\n\n"
-            "Add a project README to enable the in-app user guide."
+            f"`{path.name}` was not found at `{path}`.\n\n"
+            "Add `docs/FULL_GUIDE.md` to enable the in-app user guide."
         )
     except OSError as exc:
-        return f"# Documentation unavailable\n\nFailed to read `README.md`: `{exc}`"
+        return f"# Documentation unavailable\n\nFailed to read documentation: `{exc}`"
 
 
 def render_documentation_tab() -> None:
-    """Render README.md as the Project Documentation guide."""
+    """Render the full project guide from ``docs/FULL_GUIDE.md``."""
     st.markdown(
         '<div class="main-header">📖 Project Documentation</div>',
         unsafe_allow_html=True,
     )
     st.markdown(
-        '<div class="sub-header">User guide and architecture reference (loaded from README.md).</div>',
+        '<div class="sub-header">User guide and architecture reference (loaded from docs/FULL_GUIDE.md).</div>',
         unsafe_allow_html=True,
     )
-    st.caption(f"Source: `{README_PATH}`")
+    st.caption(f"Source: `{FULL_GUIDE_PATH}`")
     st.markdown("---")
-    st.markdown(load_readme(), unsafe_allow_html=False)
+    st.markdown(load_readme(FULL_GUIDE_PATH), unsafe_allow_html=False)
 
 
 def render_dashboard(cfg: dict[str, Any]) -> None:
